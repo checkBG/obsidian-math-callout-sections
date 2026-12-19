@@ -186,7 +186,11 @@ module.exports = class MathCalloutSections extends Plugin {
 
     const titleInner = titleEl.querySelector('.callout-title-inner');
     const sections = [];
-    let lastNonFigType = type === 'fig' || type === 'figure' ? '' : type;
+    const outerType = type;
+    // Стек активных не-fig секций. fig — временный блок поверх
+    // текущей секции: он не добавляется в стек, а [!end] просто
+    // возвращает к секции под ним.
+    const stack = type === 'fig' || type === 'figure' ? [] : [type];
     let current = {
       type,
       title: (titleInner ? titleInner.textContent : '') || '',
@@ -203,9 +207,15 @@ module.exports = class MathCalloutSections extends Plugin {
         sections.push(current);
 
         if (END_TYPES.has(marker.type)) {
-          // Закрываем fig и продолжаем предыдущий тип без нового заголовка.
+          // Закрываем текущую секцию. fig не лежит в стеке,
+          // поэтому его закрытие просто возвращает к секции под ним.
+          if (current.type !== 'fig' && current.type !== 'figure') {
+            stack.pop();
+          }
+
+          const resumeType = stack[stack.length - 1] || outerType;
           current = {
-            type: lastNonFigType || type,
+            type: resumeType,
             title: '',
             metadata: '',
             continuation: true,
@@ -213,7 +223,7 @@ module.exports = class MathCalloutSections extends Plugin {
           };
         } else {
           if (marker.type !== 'fig' && marker.type !== 'figure') {
-            lastNonFigType = marker.type;
+            stack.push(marker.type);
           }
           current = {
             type: marker.type,
@@ -665,3 +675,5 @@ module.exports = class MathCalloutSections extends Plugin {
     while (el.firstChild) el.removeChild(el.firstChild);
   }
 };
+
+/* nosourcemap */

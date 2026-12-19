@@ -89,11 +89,29 @@ Rendered with a gold/yellow accent: dark goldenrod on light backgrounds
 and bright yellow on dark backgrounds, with a slightly stronger tinted
 background so it stays visible in both themes.
 
-### Close `fig` and continue `proof`
+### `[!end]` — close any section
 
-Everything between `[!fig]` and `[!end]` belongs to the figure block. `[!end]`
-closes it and returns to the previous type (e.g. `proof`) **without a
-repeated title**:
+`[!end]` closes the **current** section and resumes the nearest non-fig
+callout above it, without repeating its title. It works for any type, not
+just `fig`:
+
+- the nearest block above is used;
+- if that block is a `[!fig]`, it is skipped and the nearest non-fig block
+  is used;
+- if the block above was itself a continuation created by `[!end]`, the
+  plugin goes further up to the nearest non-ended block.
+
+```markdown
+>[!th] Теорема
+>...
+>[!def] Определение
+>...
+>[!end]
+>Продолжение теоремы — снова `th`, без второго заголовка `Th`.
+```
+
+For `fig`, everything between `[!fig]` and `[!end]` belongs to the figure
+block:
 
 ```markdown
 >[!proof]
