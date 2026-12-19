@@ -1,0 +1,468 @@
+/* ============================================================
+   Математические callouts (Admonition)
+   ------------------------------------------------------------
+   Использование в заметке:
+
+     > [!th] Теорема 1
+     > Текст теоремы...
+
+     > [!def] Определение
+     > [!conseq] Следствие
+     > [!rem] Замечание
+     > [!proper] Свойства
+     > [!name] Обозначение
+     > [!proof] Доказательство
+
+   Полные имена (theorem, definition, consequence, remark,
+   property, notation, proof) и lemma/lm/corollary работают так же.
+   Регистр не важен: [!TH] == [!th].
+
+   Несколько блоков подряд (в исходнике между ними ОБЯЗАТЕЛЬНА
+   пустая строка без ">", иначе Markdown склеит их в один callout):
+
+     > [!th]
+     > Текст теоремы...
+
+     > [!def]
+     > Текст определения...
+
+     > [!conseq]
+     > Текст следствия...
+
+   Визуально такие соседние блоки слипаются в одну панель,
+   и цвет меняется с началом каждого нового заголовка.
+
+   Важно: все правила для заголовка/содержимого используют
+   прямой потомок (>) — поэтому стили НЕ протекают во вложенные
+   callouts других типов.
+   ============================================================ */
+
+/* ---------- 0. Шрифты ---------- */
+
+body {
+  --math-serif: "Georgia", "Noto Serif", "Liberation Serif", "DejaVu Serif", serif;
+  --math-sans: "Inter", "Noto Sans", "Liberation Sans", "DejaVu Sans", sans-serif;
+  --math-mono: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
+}
+
+/* ---------- 1. Палитра (меняется по теме) ---------- */
+
+body {
+  --math-th: 124, 77, 255;      /* теорема/лемма   — фиолетовый */
+  --math-def: 21, 114, 182;     /* определение     — синий      */
+  --math-conseq: 194, 24, 91;   /* следствие       — малиновый  */
+  --math-rem: 96, 125, 139;     /* замечание       — сине-серый */
+  --math-proper: 216, 118, 0;   /* свойства        — янтарный   */
+  --math-name: 0, 131, 143;     /* обозначение     — бирюзовый  */
+  --math-fig: 66, 99, 160;      /* рисунок         — синий      */
+  --math-proof: 46, 125, 50;    /* доказательство  — зелёный    */
+}
+
+.theme-dark {
+  --math-th: 179, 157, 255;
+  --math-def: 100, 181, 246;
+  --math-conseq: 244, 143, 177;
+  --math-rem: 176, 190, 197;
+  --math-proper: 255, 183, 77;
+  --math-name: 77, 208, 225;
+  --math-fig: 144, 174, 230;
+  --math-proof: 129, 199, 132;
+}
+
+/* ---------- 2. Цвет, иконка и шрифт заголовка ---------- */
+
+/* Теорема (+ лемма) */
+.callout[data-callout="th" i],
+.callout[data-callout="theorem" i],
+.callout[data-callout="lemma" i],
+.callout[data-callout="lm" i] {
+  --callout-color: var(--math-th);
+  --callout-icon: lucide-award;
+  --math-title-font: var(--math-serif);
+  --math-title-weight: 700;
+  --math-title-style: normal;
+}
+
+.callout[data-callout="lemma" i],
+.callout[data-callout="lm" i] {
+  --callout-icon: lucide-bookmark;
+}
+
+/* Определение */
+.callout[data-callout="def" i],
+.callout[data-callout="definition" i] {
+  --callout-color: var(--math-def);
+  --callout-icon: lucide-book-open;
+  --math-title-font: var(--math-sans);
+  --math-title-weight: 700;
+  --math-title-style: normal;
+}
+
+/* Следствие (+ следствие-королларий) */
+.callout[data-callout="conseq" i],
+.callout[data-callout="consequence" i],
+.callout[data-callout="corollary" i] {
+  --callout-color: var(--math-conseq);
+  --callout-icon: lucide-corner-down-right;
+  --math-title-font: var(--math-serif);
+  --math-title-weight: 600;
+  --math-title-style: italic;
+}
+
+.callout[data-callout="corollary" i] {
+  --callout-icon: lucide-arrow-right-circle;
+}
+
+/* Замечание */
+.callout[data-callout="rem" i],
+.callout[data-callout="remark" i] {
+  --callout-color: var(--math-rem);
+  --callout-icon: lucide-info;
+  --math-title-font: var(--math-sans);
+  --math-title-weight: 500;
+  --math-title-style: italic;
+}
+
+/* Свойства */
+.callout[data-callout="proper" i],
+.callout[data-callout="property" i] {
+  --callout-color: var(--math-proper);
+  --callout-icon: lucide-list;
+  --math-title-font: var(--math-sans);
+  --math-title-weight: 700;
+  --math-title-style: normal;
+}
+
+/* Обозначение */
+.callout[data-callout="name" i],
+.callout[data-callout="notation" i] {
+  --callout-color: var(--math-name);
+  --callout-icon: lucide-tag;
+  --math-title-font: var(--math-sans);
+  --math-title-weight: 600;
+  --math-title-style: normal;
+}
+
+/* Доказательство */
+.callout[data-callout="proof" i] {
+  --callout-color: var(--math-proof);
+  --callout-icon: lucide-check-circle;
+  --math-title-font: var(--math-serif);
+  --math-title-weight: 600;
+  --math-title-style: italic;
+}
+
+/* ---------- 3. Общая геометрия блоков ---------- */
+
+.callout:is(
+  [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
+  [data-callout="def" i], [data-callout="definition" i],
+  [data-callout="conseq" i], [data-callout="consequence" i], [data-callout="corollary" i],
+  [data-callout="rem" i], [data-callout="remark" i],
+  [data-callout="proper" i], [data-callout="property" i],
+  [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="proof" i]
+) {
+  --math-bg-alpha: 0.08;
+  margin: 1.1em 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border-left-width: 4px;
+  border-left-style: solid;
+  border-left-color: rgb(var(--callout-color));
+  background-color: rgba(var(--callout-color), var(--math-bg-alpha));
+  box-shadow: none;
+}
+
+/* В тёмной теме подложка чуть плотнее */
+.theme-dark .callout:is(
+  [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
+  [data-callout="def" i], [data-callout="definition" i],
+  [data-callout="conseq" i], [data-callout="consequence" i], [data-callout="corollary" i],
+  [data-callout="rem" i], [data-callout="remark" i],
+  [data-callout="proper" i], [data-callout="property" i],
+  [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="proof" i]
+) {
+  --math-bg-alpha: 0.14;
+}
+
+/* ---------- 4. Заголовок и текст (только свои, не вложенные) ---------- */
+
+.callout:is(
+  [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
+  [data-callout="def" i], [data-callout="definition" i],
+  [data-callout="conseq" i], [data-callout="consequence" i], [data-callout="corollary" i],
+  [data-callout="rem" i], [data-callout="remark" i],
+  [data-callout="proper" i], [data-callout="property" i],
+  [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="proof" i]
+) > .callout-title {
+  font-family: var(--math-title-font, var(--math-sans));
+  font-size: 1.05em;
+  font-weight: var(--math-title-weight, 700);
+  font-style: var(--math-title-style, normal);
+  letter-spacing: 0.02em;
+  color: rgb(var(--callout-color));
+  margin-bottom: 6px;
+}
+
+.callout:is(
+  [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
+  [data-callout="def" i], [data-callout="definition" i],
+  [data-callout="conseq" i], [data-callout="consequence" i], [data-callout="corollary" i],
+  [data-callout="rem" i], [data-callout="remark" i],
+  [data-callout="proper" i], [data-callout="property" i],
+  [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="proof" i]
+) > .callout-content {
+  line-height: 1.6;
+}
+
+/* Иконки у названий не нужны — скрываем во всех темах */
+.callout:is(
+  [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
+  [data-callout="def" i], [data-callout="definition" i],
+  [data-callout="conseq" i], [data-callout="consequence" i], [data-callout="corollary" i],
+  [data-callout="rem" i], [data-callout="remark" i],
+  [data-callout="proper" i], [data-callout="property" i],
+  [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="proof" i]
+) > .callout-title > .callout-icon {
+  display: none;
+}
+
+/* ---------- 5. Символ конца доказательства (QED) ---------- */
+
+/* Только для «самого внутреннего» proof: если внутри его
+   содержимого нет других callout-ов. Вложенным следствиям
+   и внешним proof квадратик не достаётся. */
+/* Псевдоэлемент создаётся только в Reading view / экспорте:
+   в Live Preview Obsidian рисует маркдаун-виджет, и ::after дублировал бы ∎. */
+.markdown-rendered .callout[data-callout="proof" i]:not(.mc-section) > .callout-content:not(:has(.callout))::after,
+.markdown-rendered .callout[data-callout="proof" i].mc-qed > .callout-content:not(:has(.callout))::after {
+  content: "∎";
+  display: block;
+  text-align: right;
+  margin-top: 2px;
+  color: rgb(var(--callout-color));
+  opacity: 0.7;
+}
+
+/* ---------- 6. Стопка: соседние блоки сливаются в один ---------- */
+/* Нужна пустая строка между блоками в исходнике (иначе это один
+   blockquote, а не три callout-а). Визуально стыки убираются. */
+
+.callout:is(
+  [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
+  [data-callout="def" i], [data-callout="definition" i],
+  [data-callout="conseq" i], [data-callout="consequence" i], [data-callout="corollary" i],
+  [data-callout="rem" i], [data-callout="remark" i],
+  [data-callout="proper" i], [data-callout="property" i],
+  [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="fig" i], [data-callout="figure" i],
+  [data-callout="proof" i]
+) + .callout:is(
+  [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
+  [data-callout="def" i], [data-callout="definition" i],
+  [data-callout="conseq" i], [data-callout="consequence" i], [data-callout="corollary" i],
+  [data-callout="rem" i], [data-callout="remark" i],
+  [data-callout="proper" i], [data-callout="property" i],
+  [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="fig" i], [data-callout="figure" i],
+  [data-callout="proof" i]
+) {
+  margin-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.callout:is(
+  [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
+  [data-callout="def" i], [data-callout="definition" i],
+  [data-callout="conseq" i], [data-callout="consequence" i], [data-callout="corollary" i],
+  [data-callout="rem" i], [data-callout="remark" i],
+  [data-callout="proper" i], [data-callout="property" i],
+  [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="fig" i], [data-callout="figure" i],
+  [data-callout="proof" i]
+):has(+ .callout:is(
+  [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
+  [data-callout="def" i], [data-callout="definition" i],
+  [data-callout="conseq" i], [data-callout="consequence" i], [data-callout="corollary" i],
+  [data-callout="rem" i], [data-callout="remark" i],
+  [data-callout="proper" i], [data-callout="property" i],
+  [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="fig" i], [data-callout="figure" i],
+  [data-callout="proof" i]
+)) {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* ---------- 7. Рисунок слева, пояснение справа ---------- */
+/*  > [!fig] Подпись
+ *  > ![[image.png]]
+ *  >
+ *  > Текст пояснения...
+ *
+ * Первый блок содержимого — картинка (30% ширины), остальное —
+ * текст в правой колонке без ограничения по высоте.
+ */
+
+.callout[data-callout="fig" i],
+.callout[data-callout="figure" i] {
+  --callout-color: var(--math-fig);
+  --callout-icon: lucide-image;
+  --math-bg-alpha: 0.08;
+  margin: 1.1em 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border-left: 4px solid rgb(var(--callout-color));
+  background-color: rgba(var(--callout-color), var(--math-bg-alpha));
+  box-shadow: none;
+}
+
+.theme-dark .callout[data-callout="fig" i],
+.theme-dark .callout[data-callout="figure" i] {
+  --math-bg-alpha: 0.14;
+}
+
+.callout[data-callout="fig" i] > .callout-title,
+.callout[data-callout="figure" i] > .callout-title {
+  font-family: var(--math-sans);
+  font-size: 1.05em;
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: 0.02em;
+  color: rgb(var(--callout-color));
+  margin-bottom: 6px;
+  display: none; /* у блока-рисунка заголовок не нужен */
+}
+
+.callout[data-callout="fig" i] > .callout-title > .callout-icon,
+.callout[data-callout="figure" i] > .callout-title > .callout-icon {
+  display: none;
+}
+
+.callout[data-callout="fig" i] > .callout-content,
+.callout[data-callout="figure" i] > .callout-content {
+  display: grid;
+  grid-template-columns: minmax(0, var(--math-fig-width, 30%)) minmax(0, 1fr);
+  column-gap: 1.2em;
+  align-items: start;
+}
+
+/* Картинка — левая колонка на всю высоту текста */
+.callout[data-callout="fig" i] > .callout-content > :first-child,
+.callout[data-callout="figure" i] > .callout-content > :first-child {
+  grid-column: 1;
+  grid-row: 1 / span 200;
+  margin: 0;
+  align-self: start;
+}
+
+/* Пояснение — правая колонка */
+.callout[data-callout="fig" i] > .callout-content > :not(:first-child),
+.callout[data-callout="figure" i] > .callout-content > :not(:first-child) {
+  grid-column: 2;
+  margin: 0 0 0.6em;
+}
+
+.callout[data-callout="fig" i] > .callout-content > :not(:first-child):last-child,
+.callout[data-callout="figure" i] > .callout-content > :not(:first-child):last-child {
+  margin-bottom: 0;
+}
+
+.callout[data-callout="fig" i] > .callout-content img,
+.callout[data-callout="figure" i] > .callout-content img {
+  width: 100% !important;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.callout[data-callout="fig" i] > .callout-content .internal-embed,
+.callout[data-callout="figure" i] > .callout-content .internal-embed {
+  width: 100% !important;
+  max-width: 100%;
+}
+
+/* Обёртки, которые создаёт плагин, если картинка и текст
+   записаны в одном абзаце */
+.callout[data-callout="fig" i] > .callout-content > .mc-fig-media,
+.callout[data-callout="figure" i] > .callout-content > .mc-fig-media {
+  grid-column: 1;
+  grid-row: 1 / span 200;
+  margin: 0;
+  align-self: start;
+}
+
+.callout[data-callout="fig" i] > .callout-content > .mc-fig-text,
+.callout[data-callout="figure" i] > .callout-content > .mc-fig-text {
+  grid-column: 2;
+  min-width: 0;
+  margin: 0 0 0.6em;
+}
+
+.callout[data-callout="fig" i] > .callout-content .mc-fig-media .internal-embed,
+.callout[data-callout="figure" i] > .callout-content .mc-fig-media .internal-embed {
+  display: block;
+}
+
+/* Better Export PDF и стандартная печать Obsidian оборачивают
+   содержимое в .print и принудительно ставят callout-content
+   display:inherit !important. Возвращаем сетку для fig. */
+.print .markdown-preview-view .callout[data-callout="fig" i] > .callout-content,
+.print .markdown-preview-view .callout[data-callout="figure" i] > .callout-content {
+  display: grid !important;
+}
+
+/* В печати/экспорте всегда две колонки, даже если webview узкий */
+@media print {
+  .callout[data-callout="fig" i] > .callout-content,
+  .callout[data-callout="figure" i] > .callout-content {
+    grid-template-columns: minmax(0, var(--math-fig-width, 30%)) minmax(0, 1fr) !important;
+  }
+
+  .callout[data-callout="fig" i] > .callout-content > :first-child,
+  .callout[data-callout="figure" i] > .callout-content > :first-child {
+    grid-column: 1 !important;
+    grid-row: 1 / span 200 !important;
+  }
+
+  .callout[data-callout="fig" i] > .callout-content > :not(:first-child),
+  .callout[data-callout="figure" i] > .callout-content > :not(:first-child) {
+    grid-column: 2 !important;
+  }
+}
+
+/* ---------- 8. Печать / экспорт в PDF ---------- */
+
+@media print {
+  .callout:is(
+    [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i], [data-callout="lm" i],
+    [data-callout="def" i], [data-callout="definition" i],
+    [data-callout="conseq" i], [data-callout="consequence" i], [data-callout="corollary" i],
+    [data-callout="rem" i], [data-callout="remark" i],
+    [data-callout="proper" i], [data-callout="property" i],
+    [data-callout="name" i], [data-callout="notation" i],
+    [data-callout="fig" i], [data-callout="figure" i],
+    [data-callout="proof" i]
+  ) {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    break-inside: avoid;
+  }
+}
+
+/* Строки, на которые плагин разбивает содержимое callout-а */
+.callout-content > .mc-line {
+  margin: 0;
+}
+
+/* Абзац внутри секции: сохраняем визуальный отступ между абзацами */
+.callout-content > .mc-line.mc-line-first:not(:first-child) {
+  margin-top: 0.65em;
+}

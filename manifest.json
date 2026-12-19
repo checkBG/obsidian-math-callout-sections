@@ -1,0 +1,10 @@
+{
+  "id": "math-callout-sections",
+  "name": "Math Callout Sections",
+  "version": "1.0.0",
+  "minAppVersion": "1.4.0",
+  "description": "Split a callout into colored sections by [!type] markers inside the quote, with automatic titles and side-by-side figure blocks.",
+  "author": "Alexander",
+  "authorUrl": "https://github.com/checkBG",
+  "isDesktopOnly": false
+}

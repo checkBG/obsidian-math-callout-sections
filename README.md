@@ -1,0 +1,144 @@
+# Math Callout Sections
+
+An Obsidian plugin for math notes: within a **single** callout (blockquote),
+you can switch the callout type any number of times using `[!type]` markers.
+The marker turns into a standalone section with its own color, font and
+title — all sections stay visually glued into one panel. A special `fig`
+type puts a figure on the left and the explanation on the right.
+
+![Dark theme](docs/dark.png)
+
+![Light theme](docs/light.png)
+
+## How it works
+
+```markdown
+>[!th] Теорема Холла
+>Текст теоремы
+>[!def] Определение
+>Текст определения
+>[!conseq] Следствие
+>Текст следствия
+```
+
+No blank lines are needed between sections in the source. After rendering,
+the plugin splits the callout into consecutive callout sections — one per
+`[!type]` line — so colors, background and font change with each new title
+and last until the next one.
+
+### Titles
+
+- `[!th]` → `Th`
+- `[!th] Холла` → `Th: Холла`
+- `[!def] Определение` → `Def: Определение`
+
+Icons in the titles are hidden.
+
+### Supported types
+
+`th`, `theorem`, `lemma`, `lm`, `def`, `definition`, `conseq`, `consequence`,
+`corollary`, `rem`, `remark`, `proper`, `property`, `name`, `notation`,
+`proof`, `fig`, `figure`.
+
+| Type | Color |
+|---|---|
+| `th`, `theorem`, `lemma`, `lm` | violet |
+| `def`, `definition` | blue |
+| `conseq`, `consequence`, `corollary` | crimson |
+| `rem`, `remark` | blue-grey |
+| `proper`, `property` | amber |
+| `name`, `notation` | teal |
+| `proof` | green, with ∎ at the end |
+| `fig`, `figure` | inherits the color of the block above |
+
+Colors are CSS variables (`--math-th`, `--math-def`, …) at the top of
+`styles.css` — easy to tweak for your own theme.
+
+### Figure on the left, explanation on the right
+
+```markdown
+>[!fig|40%]
+>![[image.png|300]]
+>Текст пояснения к рисунку...
+```
+
+- the `fig` block has **no title** — it is just a colored block;
+- its color is inherited from the callout **above**: after `proof` it is
+  green, after `th` violet, etc.; if there is no callout above, it is blue;
+- the image is taken from the content and occupies the left column;
+- the width of the left column is set in the callout metadata:
+  `>[!fig|40%]`, `>[!fig|0.4]`, `>[!fig|300px]`, `>[!fig|25em]`;
+  the default is `30%`;
+- the image size itself is set with regular Obsidian syntax:
+  `![[image.png|300]]`;
+- the image and the text can be in the same paragraph — the plugin splits
+  them into a media block and a text column;
+- the right column has no height limit;
+- on narrow screens (< 600px) the columns stack vertically;
+- printing and PDF export keep two columns.
+
+### Close `fig` and continue `proof`
+
+Everything between `[!fig]` and `[!end]` belongs to the figure block. `[!end]`
+closes it and returns to the previous type (e.g. `proof`) **without a
+repeated title**:
+
+```markdown
+>[!proof]
+>Начало доказательства
+>[!fig|200]
+>![[image.png]]
+>Подпись/пояснение справа
+>[!end]
+>Продолжение доказательства...
+```
+
+Visually `proof`, `fig` and the continuation remain one green block;
+`Proof` is written only once, and ∎ appears at the very end.
+Aliases: `[!endfig]`, `[!figend]`, `[!end-fig]`, `[!fig-end]`, `[!endfigure]`.
+
+## Installation
+
+### From the Community Plugins directory
+
+Once published: `Settings → Community plugins → Browse` → search for
+**Math Callout Sections** → `Install` → `Enable`.
+
+### Manual
+
+1. Download the [latest release](https://github.com/checkBG/obsidian-math-callout-sections/releases/latest)
+   and unzip it.
+2. Put the `math-callout-sections` folder into `Vault/.obsidian/plugins/`:
+
+   ```
+   Vault/.obsidian/plugins/math-callout-sections/
+   ├── main.js
+   ├── manifest.json
+   ├── styles.css
+   └── README.md
+   ```
+
+3. Restart Obsidian.
+4. `Settings → Community plugins` → disable Restricted mode (if on) →
+   `Reload plugins` → enable **Math Callout Sections**.
+
+`styles.css` is loaded by Obsidian automatically — no extra CSS snippet is
+needed.
+
+## Notes
+
+- The plugin does not modify note files — only the rendered DOM.
+- Works in Reading view and Live Preview (in Live Preview via a
+  MutationObserver, because Obsidian does not run Markdown postprocessors
+  for callouts there).
+- Nested callouts (`>>[!proof]`) are not touched.
+- Requires Obsidian 1.4.0+, desktop and mobile.
+
+## Development
+
+Plain JavaScript, no build step: `main.js`, `manifest.json` and `styles.css`
+are the release files.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
