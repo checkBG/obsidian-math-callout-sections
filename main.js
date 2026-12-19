@@ -33,6 +33,7 @@ const SUPPORTED = new Set([
   'proper', 'property',
   'name', 'notation',
   'fig', 'figure',
+  'example',
   'proof',
 ]);
 
@@ -59,6 +60,7 @@ const COLOR_VAR = {
   name: '--math-name',
   notation: '--math-name',
   proof: '--math-proof',
+  example: '--math-example',
   fig: '--math-fig',
   figure: '--math-fig',
 };
@@ -268,26 +270,14 @@ module.exports = class MathCalloutSections extends Plugin {
   }
 
   inheritColorFromPrevious(callout) {
-    let prev = callout.previousElementSibling;
+    let prev = this.findPreviousCallout(callout);
 
-    // В Live Preview callout-ы обёрнуты в .cm-embed-block,
-    // поэтому ищем предыдущий callout и через обёртку.
-    if (!prev || !prev.classList || !prev.classList.contains('callout')) {
-      const wrapper = callout.closest ? callout.closest('.cm-embed-block') : null;
-      let candidate = wrapper ? wrapper.previousElementSibling : callout.previousElementSibling;
-
-      while (candidate) {
-        if (candidate.classList && candidate.classList.contains('callout')) {
-          prev = candidate;
-          break;
-        }
-        const inner = candidate.querySelector ? candidate.querySelector('.callout') : null;
-        if (inner) {
-          prev = inner;
-          break;
-        }
-        candidate = candidate.previousElementSibling;
-      }
+    // fig не должен наследовать цвет предыдущего fig —
+    // ищем последний не-fig callout выше.
+    while (prev) {
+      const t = (prev.getAttribute('data-callout') || '').toLowerCase();
+      if (t !== 'fig' && t !== 'figure') break;
+      prev = this.findPreviousCallout(prev);
     }
 
     const prevType =
@@ -304,6 +294,37 @@ module.exports = class MathCalloutSections extends Plugin {
       callout.style.removeProperty('--callout-color');
       delete callout.dataset.mcFigColor;
     }
+  }
+
+  /*
+   * Ищет предыдущий callout с учётом того, что в Live Preview
+   * callout-ы обёрнуты в .cm-embed-block.
+   */
+  findPreviousCallout(callout) {
+    let node = callout;
+
+    while (node) {
+      let prev = node.previousElementSibling;
+
+      while (prev) {
+        if (prev.classList && prev.classList.contains('callout')) return prev;
+
+        const inner = prev.querySelector ? prev.querySelectorAll('.callout') : null;
+        if (inner && inner.length) return inner[inner.length - 1];
+
+        prev = prev.previousElementSibling;
+      }
+
+      const wrapper = node.closest ? node.closest('.cm-embed-block') : null;
+      if (wrapper && wrapper !== node) {
+        node = wrapper;
+        continue;
+      }
+
+      break;
+    }
+
+    return null;
   }
 
   applyFigureSettings(callout) {

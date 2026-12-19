@@ -38,7 +38,7 @@ Icons in the titles are hidden.
 
 `th`, `theorem`, `lemma`, `lm`, `def`, `definition`, `conseq`, `consequence`,
 `corollary`, `rem`, `remark`, `proper`, `property`, `name`, `notation`,
-`proof`, `fig`, `figure`.
+`proof`, `example`, `fig`, `figure`.
 
 | Type | Color |
 |---|---|
@@ -49,7 +49,8 @@ Icons in the titles are hidden.
 | `proper`, `property` | amber |
 | `name`, `notation` | teal |
 | `proof` | green, with ∎ at the end |
-| `fig`, `figure` | inherits the color of the block above |
+| `example` | gold / yellow, readable on light and dark |
+| `fig`, `figure` | inherits the color of the non-fig block above |
 
 Colors are CSS variables (`--math-th`, `--math-def`, …) at the top of
 `styles.css` — easy to tweak for your own theme.
@@ -63,8 +64,9 @@ Colors are CSS variables (`--math-th`, `--math-def`, …) at the top of
 ```
 
 - the `fig` block has **no title** — it is just a colored block;
-- its color is inherited from the callout **above**: after `proof` it is
-  green, after `th` violet, etc.; if there is no callout above, it is blue;
+- its color is inherited from the nearest **non-fig** callout **above**:
+  after `proof` it is green, after `th` violet, etc.; if there is no
+  non-fig callout above, it is blue;
 - the image is taken from the content and occupies the left column;
 - the width of the left column is set in the callout metadata:
   `>[!fig|40%]`, `>[!fig|0.4]`, `>[!fig|300px]`, `>[!fig|25em]`;
@@ -74,8 +76,18 @@ Colors are CSS variables (`--math-th`, `--math-def`, …) at the top of
 - the image and the text can be in the same paragraph — the plugin splits
   them into a media block and a text column;
 - the right column has no height limit;
-- on narrow screens (< 600px) the columns stack vertically;
 - printing and PDF export keep two columns.
+
+### Example callout
+
+```markdown
+>[!example] Пример
+>Текст примера...
+```
+
+Rendered with a gold/yellow accent: dark goldenrod on light backgrounds
+and bright yellow on dark backgrounds, with a slightly stronger tinted
+background so it stays visible in both themes.
 
 ### Close `fig` and continue `proof`
 

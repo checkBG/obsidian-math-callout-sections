@@ -55,6 +55,7 @@ body {
   --math-proper: 216, 118, 0;   /* свойства        — янтарный   */
   --math-name: 0, 131, 143;     /* обозначение     — бирюзовый  */
   --math-fig: 66, 99, 160;      /* рисунок         — синий      */
+  --math-example: 138, 109, 0;  /* пример          — золотой    */
   --math-proof: 46, 125, 50;    /* доказательство  — зелёный    */
 }
 
@@ -66,6 +67,7 @@ body {
   --math-proper: 255, 183, 77;
   --math-name: 77, 208, 225;
   --math-fig: 144, 174, 230;
+  --math-example: 255, 213, 79;
   --math-proof: 129, 199, 132;
 }
 
@@ -152,6 +154,15 @@ body {
   --math-title-style: italic;
 }
 
+/* Пример */
+.callout.callout[data-callout="example" i] {
+  --callout-color: var(--math-example);
+  --callout-icon: lucide-lightbulb;
+  --math-title-font: var(--math-sans);
+  --math-title-weight: 600;
+  --math-title-style: normal;
+}
+
 /* ---------- 3. Общая геометрия блоков ---------- */
 
 .callout:is(
@@ -161,6 +172,7 @@ body {
   [data-callout="rem" i], [data-callout="remark" i],
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="example" i],
   [data-callout="proof" i]
 ) {
   --math-bg-alpha: 0.08;
@@ -182,9 +194,18 @@ body {
   [data-callout="rem" i], [data-callout="remark" i],
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="example" i],
   [data-callout="proof" i]
 ) {
   --math-bg-alpha: 0.14;
+}
+
+/* Жёлтому примеру нужна подложка чуть плотнее */
+.callout[data-callout="example" i] {
+  --math-bg-alpha: 0.12;
+}
+.theme-dark .callout[data-callout="example" i] {
+  --math-bg-alpha: 0.18;
 }
 
 /* ---------- 4. Заголовок и текст (только свои, не вложенные) ---------- */
@@ -196,6 +217,7 @@ body {
   [data-callout="rem" i], [data-callout="remark" i],
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="example" i],
   [data-callout="proof" i]
 ) > .callout-title {
   font-family: var(--math-title-font, var(--math-sans));
@@ -214,6 +236,7 @@ body {
   [data-callout="rem" i], [data-callout="remark" i],
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="example" i],
   [data-callout="proof" i]
 ) > .callout-content {
   line-height: 1.6;
@@ -227,6 +250,7 @@ body {
   [data-callout="rem" i], [data-callout="remark" i],
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
+  [data-callout="example" i],
   [data-callout="proof" i]
 ) > .callout-title > .callout-icon {
   display: none;
@@ -261,6 +285,7 @@ body {
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
   [data-callout="fig" i], [data-callout="figure" i],
+  [data-callout="example" i],
   [data-callout="proof" i]
 ) + .callout:is(
   [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
@@ -270,6 +295,7 @@ body {
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
   [data-callout="fig" i], [data-callout="figure" i],
+  [data-callout="example" i],
   [data-callout="proof" i]
 ) {
   margin-top: 0;
@@ -285,6 +311,7 @@ body {
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
   [data-callout="fig" i], [data-callout="figure" i],
+  [data-callout="example" i],
   [data-callout="proof" i]
 ):has(+ .callout:is(
   [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
@@ -294,6 +321,7 @@ body {
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
   [data-callout="fig" i], [data-callout="figure" i],
+  [data-callout="example" i],
   [data-callout="proof" i]
 )) {
   margin-bottom: 0;
@@ -449,6 +477,7 @@ body {
     [data-callout="proper" i], [data-callout="property" i],
     [data-callout="name" i], [data-callout="notation" i],
     [data-callout="fig" i], [data-callout="figure" i],
+    [data-callout="example" i],
     [data-callout="proof" i]
   ) {
     -webkit-print-color-adjust: exact;
