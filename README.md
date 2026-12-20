@@ -1,211 +1,185 @@
 # Math Callout Sections
 
-An Obsidian plugin for math notes: within a **single** callout (blockquote),
-you can switch the callout type any number of times using `[!type]` markers.
-The marker turns into a standalone section with its own color, font and
-title — all sections stay visually glued into one panel. A special `fig`
-type puts a figure on the left and the explanation on the right.
+Keep a theorem, its proof, and a worked example in one Obsidian callout.
+Each section gets its own heading and color. You can return to the proof
+without repeating its heading, or put a diagram beside the text that explains it.
 
-![Dark theme](docs/dark.png)
+Works in **Reading view** and **Live Preview** on desktop and mobile.
+Requires Obsidian 1.4.0 or later. The plugin changes how notes look and
+leaves the Markdown files untouched.
 
-![Light theme](docs/light.png)
+[Install](#installation) · [Built-in tags](#built-in-tags) · [Custom blocks](#custom-blocks) · [Figures](#figures)
 
-## How it works
+## Quick start
 
-```markdown
->[!th] Теорема Холла
->Текст теоремы
->[!def] Определение
->Текст определения
->[!conseq] Следствие
->Текст следствия
-```
-
-No blank lines are needed between sections in the source. After rendering,
-the plugin splits the callout into consecutive callout sections — one per
-`[!type]` line — so colors, background and font change with each new title
-and last until the next one.
-
-### Titles
-
-- `[!th]` → `Th`
-- `[!th] Холла` → `Th: Холла`
-- `[!def] Определение` → `Def: Определение`
-
-Icons in the titles are hidden.
-
-### Supported types
-
-`th`, `theorem`, `lemma`, `lm`, `def`, `definition`, `conseq`, `consequence`,
-`corollary`, `rem`, `remark`, `proper`, `property`, `name`, `notation`,
-`proof`, `example`, `fig`, `figure`.
-
-| Type | Color |
-|---|---|
-| `th`, `theorem`, `lemma`, `lm` | violet |
-| `def`, `definition` | blue |
-| `conseq`, `consequence`, `corollary` | crimson |
-| `rem`, `remark` | blue-grey |
-| `proper`, `property` | amber |
-| `name`, `notation` | teal |
-| `proof` | green, with ∎ at the end |
-| `example` | gold / yellow, readable on light and dark |
-| `fig`, `figure` | inherits the color of the non-fig block above |
-
-Colors are CSS variables (`--math-th`, `--math-def`, …) at the top of
-`styles.css` — easy to tweak for your own theme.
-
-### Custom blocks
-
-Open **Settings → Math Callout Sections → Добавить блок**. Enter a display
-name and a tag, add any aliases separated by commas or spaces, and pick a
-color or enter a six-digit HEX value. The preview updates as you type.
-
-For example, name a block **Аксиома**, give it the tag `ax` and the aliases
-`axiom, акс`. All three tags use the same name and color.
+Paste this into a note with the plugin enabled.
 
 ```markdown
->[!ax] Выбор
->Текст аксиомы
->[!rem]
->Замечание
->[!end]
->Продолжение аксиомы
-
->[!акс]
->Другая аксиома
+> [!th] Handshaking lemma
+> In a finite undirected graph, the sum of all vertex degrees is $2|E|$.
+> [!proof]
+> Count the endpoints of every edge, counting a loop twice at its vertex.
+> [!example] Triangle
+> Three vertices of degree two give a total of six, twice the number of edges.
+> [!end]
+> Each edge contributes exactly two endpoints, so the sum is $2|E|$.
 ```
 
-The first title reads **Аксиома: Выбор** and the second reads **Аксиома**.
-You can also use custom tags inside built-in blocks. Figures inherit the
-custom color, and `[!end]` resumes the previous section as usual.
+The example appears as a gold section inside the proof. The last line
+returns to the green proof section, which ends with a single ∎.
 
-Tags accept either `ax` or `[!ax]` in settings. They are case-insensitive
-and can contain letters, digits, hyphens and underscores. Each tag or alias
-must be unique, including the plugin's built-in tags and closing markers.
-Settings are saved per vault. Editing or deleting a block leaves note files
-unchanged. To keep an old tag working after a rename, add it as an alias.
+Start each section on a new line with one `>` and a marker such as `[!proof]`.
+You can put the markers directly after the previous paragraph. To start
+a separate callout, leave a blank line without a `>`.
 
-### Figure on the left, explanation on the right
-
-```markdown
->[!fig]
->![[image.png]]
->Текст пояснения к рисунку...
-```
-
-- the `fig` block has **no title** — it is just a colored block;
-- its color is inherited from the nearest **non-fig** callout **above**:
-  after `proof` it is green, after `th` violet, etc.; if there is no
-  non-fig callout above, it is blue;
-- the image is taken from the content and occupies the left column;
-- `[!fig]` and `[!figure]` fit the image to the height of the text while
-  preserving its aspect ratio. The image can use up to half the available
-  width. It resizes when the text wraps or formulas finish rendering;
-- to set the width yourself, use `[!fig|250]`, `[!fig|40%]`, `[!fig|0.4]`,
-  `[!fig|300px]` or `[!fig|25em]`. The callout width takes precedence over
-  an explicit image width such as `![[image.png|300]]`;
-- the column defaults to `30%` while the image loads or if there is no
-  text to measure;
-- the image and the text can be in the same paragraph — the plugin splits
-  them into a media block and a text column;
-- the right column has no height limit;
-- printing and PDF export keep two columns.
-
-### Example callout
-
-```markdown
->[!example] Пример
->Текст примера...
-```
-
-Rendered with a gold/yellow accent: dark goldenrod on light backgrounds
-and bright yellow on dark backgrounds, with a slightly stronger tinted
-background so it stays visible in both themes.
-
-### `[!end]` — close any section
-
-`[!end]` closes the **current** section and resumes the nearest non-fig
-callout above it, without repeating its title. It works for any type, not
-just `fig`:
-
-- the nearest block above is used;
-- if that block is a `[!fig]`, it is skipped and the nearest non-fig block
-  is used;
-- if the block above was itself a continuation created by `[!end]`, the
-  plugin goes further up to the nearest non-ended block.
-
-```markdown
->[!th] Теорема
->...
->[!def] Определение
->...
->[!end]
->Продолжение теоремы — снова `th`, без второго заголовка `Th`.
-```
-
-For `fig`, everything between `[!fig]` and `[!end]` belongs to the figure
-block:
-
-```markdown
->[!proof]
->Начало доказательства
->[!fig|200]
->![[image.png]]
->Подпись/пояснение справа
->[!end]
->Продолжение доказательства...
-```
-
-Visually `proof`, `fig` and the continuation remain one green block;
-`Proof` is written only once, and ∎ appears at the very end.
-Aliases: `[!endfig]`, `[!figend]`, `[!end-fig]`, `[!fig-end]`, `[!endfigure]`.
+See the [dark theme](docs/dark.png) and [light theme](docs/light.png)
+examples. The screenshots use Russian sample notes.
 
 ## Installation
 
-### From the Community Plugins directory
+1. Open the [latest release](https://github.com/checkBG/obsidian-math-callout-sections/releases/latest).
+2. Under **Assets**, download `main.js`, `manifest.json`, and `styles.css`.
+3. Inside your vault, create the folder `.obsidian/plugins/math-callout-sections/`
+   and put all three files directly in it.
+4. Restart Obsidian. Open **Settings → Community plugins**, turn on community
+   plugins if prompted, and enable **Math Callout Sections**.
 
-Once published: `Settings → Community plugins → Browse` → search for
-**Math Callout Sections** → `Install` → `Enable`.
+To update a manual installation, disable the plugin, replace the same three
+files, and enable it again. Keep `data.json` in place to preserve your custom
+blocks. Obsidian loads `styles.css` automatically.
 
-### Manual
+## Built-in tags
 
-1. Download the [latest release](https://github.com/checkBG/obsidian-math-callout-sections/releases/latest)
-   and unzip it.
-2. Put the `math-callout-sections` folder into `Vault/.obsidian/plugins/`:
+Tags are case-insensitive. The tag you choose determines the heading.
+For example, `[!th]` displays **Th**, `[!th] Pythagoras` displays
+**Th: Pythagoras**, and `[!theorem] Pythagoras` displays **Theorem: Pythagoras**.
 
-   ```
-   Vault/.obsidian/plugins/math-callout-sections/
-   ├── main.js
-   ├── manifest.json
-   ├── styles.css
-   └── README.md
-   ```
+| Section | Tags | Accent |
+| --- | --- | --- |
+| Theorem | `th`, `theorem` | Violet |
+| Lemma | `lm`, `lemma` | Violet |
+| Definition | `def`, `definition` | Blue |
+| Consequence or corollary | `conseq`, `consequence`, `corollary` | Crimson |
+| Remark | `rem`, `remark` | Blue-gray |
+| Property | `proper`, `property` | Amber |
+| Notation | `name`, `notation` | Teal |
+| Proof | `proof` | Green |
+| Example | `example` | Gold |
+| Figure | `fig`, `figure` | Inherited from the preceding section |
 
-3. Restart Obsidian.
-4. `Settings → Community plugins` → disable Restricted mode (if on) →
-   `Reload plugins` → enable **Math Callout Sections**.
+The built-in colors adapt to light and dark themes. You can adjust the
+`--math-*` color variables in a CSS snippet to customize the palette.
 
-`styles.css` is loaded by Obsidian automatically — no extra CSS snippet is
-needed.
+### Returning to a previous section
 
-## Notes
+Use `[!end]` to close the current section and continue the previous one
+without repeating its heading. For example, inside a theorem you can open a
+definition, then an example. The first `[!end]` returns to the definition.
+The next `[!end]` returns to the theorem.
 
-- The plugin does not modify note files — only the rendered DOM.
-- Works in Reading view and Live Preview (in Live Preview via a
-  MutationObserver, because Obsidian does not run Markdown postprocessors
-  for callouts there).
-- In Reading view, supported callouts keep Obsidian's native table formatting
-  even when Table Extended handles native tables. Table Extended still
-  handles tables outside these callouts.
-- Nested callouts (`>>[!proof]`) are not touched.
-- Requires Obsidian 1.4.0+, desktop and mobile.
+Figures are temporary. Closing a figure resumes the section that contained
+it. The older markers `[!endfig]`, `[!figend]`, `[!end-fig]`, `[!fig-end]`,
+and `[!endfigure]` all work like `[!end]`.
+
+## Custom blocks
+
+Open **Settings → Math Callout Sections** and use the button at the top
+to add a block. Version 1.3.0 uses Russian labels in the settings panel.
+The fields appear in this order.
+
+| Field | Example | What it controls |
+| --- | --- | --- |
+| Display name | `Axiom` | The heading shared by the tag and all its aliases |
+| Tag | `ax` or `[!ax]` | The primary marker for the block |
+| Aliases | `axiom, postulate` | Optional alternative tags, separated by commas or spaces |
+| Color | `#8b72e8` | The accent color, chosen with the picker or entered as a six-digit hex code |
+
+Check the preview and save the block. You can now use any of its tags
+on the first line of a callout or inside another supported section.
+
+```markdown
+> [!ax] Incidence
+> Exactly one line passes through any two distinct points.
+> [!rem]
+> The points must be distinct.
+
+> [!postulate] Parallel lines
+> Through a point outside a line, exactly one parallel line can be drawn.
+```
+
+The two custom headings are **Axiom: Incidence** and **Axiom: Parallel lines**.
+
+Tags and aliases can contain letters, digits, hyphens, and underscores.
+Each must be unique across custom blocks, built-in tags, and closing markers.
+Use the pencil to edit a block or the trash icon to delete it. Settings
+belong to the current vault. To keep existing notes working after renaming
+a tag, add its old spelling as an alias.
+
+## Figures
+
+Use `[!fig]` or `[!figure]` to place an image on the left and its explanation
+on the right. Replace `triangle.png` with an image from your vault.
+
+```markdown
+> [!proof]
+> Consider the triangle below.
+> [!fig]
+> ![[triangle.png]]
+> Each vertex meets two edges. The three vertices contribute six endpoints.
+> [!end]
+> The same counting argument applies to every finite undirected graph.
+```
+
+The figure has no heading. It inherits the nearest preceding non-figure
+section's color, including custom colors. If there is no such section,
+the figure uses blue. The two-column layout also applies to print and PDF export.
+
+### Image width
+
+The plugin uses the first applicable rule.
+
+1. **Width in the marker.** `[!fig|250]` and `[!fig|250px]` set a 250-pixel
+   column. `[!fig|40%]` and `[!fig|0.4]` both use 40% of the content width.
+   Other supported units include `em`, `rem`, `ch`, `vw`, and `vh`.
+2. **Width in the image embed.** With a plain `[!fig]`, `![[triangle.png|300]]`
+   sets the column to 300 pixels.
+3. **Automatic sizing.** With no explicit width, the image scales to match
+   the height of the explanation while preserving its aspect ratio. It uses
+   at most half the available width and resizes when text wraps or formulas
+   finish rendering. The fallback width is 30% while the image loads or
+   when there is no text to measure.
+
+## Tables and formulas
+
+Leave a quoted blank line (`>`) before and after a Markdown table. This
+keeps the following paragraph separate, especially when it contains
+vertical bars in formulas.
+
+```markdown
+> [!example] Set sizes
+>
+> | Set | Elements |
+> | --- | --- |
+> | A | 1, 2 |
+> | B | 3 |
+>
+> Therefore $|A| + |B| = 3$.
+```
+
+With Table Extended enabled, supported callouts in Reading view retain
+Obsidian's native table formatting. Table Extended continues to handle
+tables outside these callouts.
 
 ## Development
 
-Plain JavaScript, no build step: `main.js`, `manifest.json` and `styles.css`
-are the release files.
+The plugin uses plain JavaScript with no build step. Run `node --check main.js`
+to check the syntax. For a plugin release, match the tag to the version in
+`manifest.json` without a `v` prefix, update `versions.json`, and attach
+`main.js`, `manifest.json`, and `styles.css` to the GitHub release.
+
+Documentation changes can go straight to `README.md` on the default branch
+without a version bump or a new release.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE)
