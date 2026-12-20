@@ -10,6 +10,15 @@ leaves the Markdown files untouched.
 
 [Install](#installation) · [Built-in tags](#built-in-tags) · [Custom blocks](#custom-blocks) · [Figures](#figures)
 
+## Screenshots
+
+| Dark theme | Light theme |
+| :---: | :---: |
+| [![A theorem, definition, corollary, and proof with a graph in Obsidian's dark theme](docs/dark.png)](docs/dark.png) | [![A theorem and lemma followed by a proof with a graph in Obsidian's light theme](docs/light.png)](docs/light.png) |
+
+Both screenshots show Russian sample notes. Select either image to see the
+section colors, formulas, and side-by-side diagram at full size.
+
 ## Quick start
 
 Paste this into a note with the plugin enabled.
@@ -31,9 +40,6 @@ returns to the green proof section, which ends with a single ∎.
 Start each section on a new line with one `>` and a marker such as `[!proof]`.
 You can put the markers directly after the previous paragraph. To start
 a separate callout, leave a blank line without a `>`.
-
-See the [dark theme](docs/dark.png) and [light theme](docs/light.png)
-examples. The screenshots use Russian sample notes.
 
 ## Installation
 
