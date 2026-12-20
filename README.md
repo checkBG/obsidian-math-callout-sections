@@ -161,6 +161,9 @@ needed.
 - Works in Reading view and Live Preview (in Live Preview via a
   MutationObserver, because Obsidian does not run Markdown postprocessors
   for callouts there).
+- In Reading view, supported callouts keep Obsidian's native table formatting
+  even when Table Extended handles native tables. Table Extended still
+  handles tables outside these callouts.
 - Nested callouts (`>>[!proof]`) are not touched.
 - Requires Obsidian 1.4.0+, desktop and mobile.
 

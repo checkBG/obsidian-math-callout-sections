@@ -86,16 +86,40 @@ module.exports = class MathCalloutSections extends Plugin {
     this._pending = new Set();
     this._raf = null;
 
+    // Table Extended с включённым handleNativeTable заново разбирает всю
+    // секцию с таблицей и превращает callout в обычный <blockquote>.
+    // До обработчиков с приоритетом 0 запоминаем исходный узел Obsidian.
+    // Его формулы и вложения должны остаться теми же DOM-узлами.
+    const nativeCallouts = new WeakMap();
+    this.registerMarkdownPostProcessor((el) => {
+      const callout = el.firstElementChild;
+      if (el.childElementCount !== 1 || !callout.matches('.callout')) return;
+      const type = (callout.dataset.callout || '').toLowerCase();
+      if (SUPPORTED.has(type) && callout.querySelector('table')) {
+        nativeCallouts.set(el, callout);
+      }
+    }, -1);
+
     // Reading view / встроенные рендеры.
     // Важно: обрабатываем синхронно, иначе Better Export PDF успевает
     // скопировать DOM до того, как сработает requestAnimationFrame.
     this.registerMarkdownPostProcessor((el) => {
       try {
+        const original = nativeCallouts.get(el);
+        if (original) {
+          nativeCallouts.delete(el);
+          const quote = el.firstElementChild;
+          // Маркер перед самой таблицей может стать её <caption>.
+          // Проверяем замену узла, не пытаясь прочитать маркер заново.
+          if (!original.parentNode && quote?.tagName === 'BLOCKQUOTE') {
+            quote.replaceWith(original);
+          }
+        }
         this.process(el);
       } catch (err) {
         console.error('[math-callout-sections]', err);
       }
-    });
+    }, 1);
 
     // Live Preview: Obsidian не вызывает postprocessor, поэтому следим
     // за появлением отрендеренных .callout в DOM.
