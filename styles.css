@@ -158,6 +158,10 @@ body {
 .callout.callout[data-callout="example" i] {
   --callout-color: var(--math-example);
   --callout-icon: lucide-lightbulb;
+}
+
+.callout.callout[data-callout="example" i],
+.callout.mc-custom {
   --math-title-font: var(--math-sans);
   --math-title-weight: 600;
   --math-title-style: normal;
@@ -172,7 +176,7 @@ body {
   [data-callout="rem" i], [data-callout="remark" i],
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
-  [data-callout="example" i],
+  [data-callout="example" i], .mc-custom,
   [data-callout="proof" i]
 ) {
   --math-bg-alpha: 0.08;
@@ -194,7 +198,7 @@ body {
   [data-callout="rem" i], [data-callout="remark" i],
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
-  [data-callout="example" i],
+  [data-callout="example" i], .mc-custom,
   [data-callout="proof" i]
 ) {
   --math-bg-alpha: 0.14;
@@ -217,7 +221,7 @@ body {
   [data-callout="rem" i], [data-callout="remark" i],
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
-  [data-callout="example" i],
+  [data-callout="example" i], .mc-custom,
   [data-callout="proof" i]
 ) > .callout-title {
   font-family: var(--math-title-font, var(--math-sans));
@@ -236,7 +240,7 @@ body {
   [data-callout="rem" i], [data-callout="remark" i],
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
-  [data-callout="example" i],
+  [data-callout="example" i], .mc-custom,
   [data-callout="proof" i]
 ) > .callout-content {
   line-height: 1.6;
@@ -250,7 +254,7 @@ body {
   [data-callout="rem" i], [data-callout="remark" i],
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
-  [data-callout="example" i],
+  [data-callout="example" i], .mc-custom,
   [data-callout="proof" i]
 ) > .callout-title > .callout-icon {
   display: none;
@@ -285,7 +289,7 @@ body {
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
   [data-callout="fig" i], [data-callout="figure" i],
-  [data-callout="example" i],
+  [data-callout="example" i], .mc-custom,
   [data-callout="proof" i]
 ) + .callout:is(
   [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
@@ -295,7 +299,7 @@ body {
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
   [data-callout="fig" i], [data-callout="figure" i],
-  [data-callout="example" i],
+  [data-callout="example" i], .mc-custom,
   [data-callout="proof" i]
 ) {
   margin-top: 0;
@@ -311,7 +315,7 @@ body {
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
   [data-callout="fig" i], [data-callout="figure" i],
-  [data-callout="example" i],
+  [data-callout="example" i], .mc-custom,
   [data-callout="proof" i]
 ):has(+ .callout:is(
   [data-callout="th" i], [data-callout="theorem" i], [data-callout="lemma" i], [data-callout="lm" i],
@@ -321,7 +325,7 @@ body {
   [data-callout="proper" i], [data-callout="property" i],
   [data-callout="name" i], [data-callout="notation" i],
   [data-callout="fig" i], [data-callout="figure" i],
-  [data-callout="example" i],
+  [data-callout="example" i], .mc-custom,
   [data-callout="proof" i]
 )) {
   margin-bottom: 0;
@@ -335,14 +339,15 @@ body {
  *  >
  *  > Текст пояснения...
  *
- * Первый блок содержимого — картинка (30% ширины), остальное —
- * текст в правой колонке без ограничения по высоте.
+ * Слева — картинка по высоте пояснения или с заданной шириной.
+ * Пока изображение загружается, используем 30% ширины.
  */
 
 .callout[data-callout="fig" i],
 .callout[data-callout="figure" i] {
   --callout-color: var(--math-fig);
   --callout-icon: lucide-image;
+  --math-fig-gap: 1.2em;
   --math-bg-alpha: 0.08;
   margin: 1.1em 0;
   padding: 12px 16px;
@@ -378,7 +383,7 @@ body {
 .callout[data-callout="figure" i] > .callout-content {
   display: grid;
   grid-template-columns: minmax(0, var(--math-fig-width, 30%)) minmax(0, 1fr);
-  column-gap: 1.2em;
+  column-gap: var(--math-fig-gap);
   align-items: start;
 }
 
@@ -434,6 +439,26 @@ body {
   margin: 0 0 0.6em;
 }
 
+/* В авторежиме измеряем все строки справа вместе, включая списки и формулы. */
+.callout-content > .mc-fig-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  align-self: start;
+}
+
+.callout-content > .mc-fig-caption > * {
+  margin: 0;
+}
+
+.callout-content > .mc-fig-caption > :not(:last-child) {
+  margin-bottom: 0.6em;
+}
+
+.callout-content:has(> .mc-fig-caption) > :first-child :is(img, .image-embed) {
+  display: block;
+}
+
 .callout[data-callout="fig" i] > .callout-content .mc-fig-media .internal-embed,
 .callout[data-callout="figure" i] > .callout-content .mc-fig-media .internal-embed {
   display: block;
@@ -477,7 +502,7 @@ body {
     [data-callout="proper" i], [data-callout="property" i],
     [data-callout="name" i], [data-callout="notation" i],
     [data-callout="fig" i], [data-callout="figure" i],
-    [data-callout="example" i],
+    [data-callout="example" i], .mc-custom,
     [data-callout="proof" i]
   ) {
     -webkit-print-color-adjust: exact;
@@ -494,4 +519,51 @@ body {
 /* Абзац внутри секции: сохраняем визуальный отступ между абзацами */
 .callout-content > .mc-line.mc-line-first:not(:first-child) {
   margin-top: 0.65em;
+}
+
+/* ---------- 9. Настройки пользовательских блоков ---------- */
+
+.mc-color-swatch {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-inline-end: 0.6em;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--background-modifier-border);
+}
+
+.mc-block-form .mc-block-preview {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+
+.mc-block-form .mc-block-preview code {
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+.mc-block-form input.mc-hex {
+  width: 10ch;
+  font-family: var(--font-monospace);
+}
+
+.mc-block-form .mc-block-error:not(:empty) {
+  margin-block: 0.75em;
+  color: var(--text-error);
+  font-size: var(--font-ui-small);
+}
+
+@media (max-width: 500px) {
+  .mc-block-form .setting-item {
+    flex-wrap: wrap;
+    gap: 0.5em;
+  }
+
+  .mc-block-form .setting-item-control:has(input[type="text"]:not(.mc-hex)) {
+    flex-basis: 100%;
+  }
+
+  .mc-block-form input[type="text"]:not(.mc-hex) {
+    width: 100%;
+  }
 }

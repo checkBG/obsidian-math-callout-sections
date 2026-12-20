@@ -55,11 +55,42 @@ Icons in the titles are hidden.
 Colors are CSS variables (`--math-th`, `--math-def`, …) at the top of
 `styles.css` — easy to tweak for your own theme.
 
+### Custom blocks
+
+Open **Settings → Math Callout Sections → Добавить блок**. Enter a display
+name and a tag, add any aliases separated by commas or spaces, and pick a
+color or enter a six-digit HEX value. The preview updates as you type.
+
+For example, name a block **Аксиома**, give it the tag `ax` and the aliases
+`axiom, акс`. All three tags use the same name and color.
+
+```markdown
+>[!ax] Выбор
+>Текст аксиомы
+>[!rem]
+>Замечание
+>[!end]
+>Продолжение аксиомы
+
+>[!акс]
+>Другая аксиома
+```
+
+The first title reads **Аксиома: Выбор** and the second reads **Аксиома**.
+You can also use custom tags inside built-in blocks. Figures inherit the
+custom color, and `[!end]` resumes the previous section as usual.
+
+Tags accept either `ax` or `[!ax]` in settings. They are case-insensitive
+and can contain letters, digits, hyphens and underscores. Each tag or alias
+must be unique, including the plugin's built-in tags and closing markers.
+Settings are saved per vault. Editing or deleting a block leaves note files
+unchanged. To keep an old tag working after a rename, add it as an alias.
+
 ### Figure on the left, explanation on the right
 
 ```markdown
->[!fig|40%]
->![[image.png|300]]
+>[!fig]
+>![[image.png]]
 >Текст пояснения к рисунку...
 ```
 
@@ -68,11 +99,14 @@ Colors are CSS variables (`--math-th`, `--math-def`, …) at the top of
   after `proof` it is green, after `th` violet, etc.; if there is no
   non-fig callout above, it is blue;
 - the image is taken from the content and occupies the left column;
-- the width of the left column is set in the callout metadata:
-  `>[!fig|40%]`, `>[!fig|0.4]`, `>[!fig|300px]`, `>[!fig|25em]`;
-  the default is `30%`;
-- the image size itself is set with regular Obsidian syntax:
-  `![[image.png|300]]`;
+- `[!fig]` and `[!figure]` fit the image to the height of the text while
+  preserving its aspect ratio. The image can use up to half the available
+  width. It resizes when the text wraps or formulas finish rendering;
+- to set the width yourself, use `[!fig|250]`, `[!fig|40%]`, `[!fig|0.4]`,
+  `[!fig|300px]` or `[!fig|25em]`. The callout width takes precedence over
+  an explicit image width such as `![[image.png|300]]`;
+- the column defaults to `30%` while the image loads or if there is no
+  text to measure;
 - the image and the text can be in the same paragraph — the plugin splits
   them into a media block and a text column;
 - the right column has no height limit;

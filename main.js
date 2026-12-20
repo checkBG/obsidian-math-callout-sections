@@ -1,6 +1,6 @@
 'use strict';
 
-const { Plugin } = require('obsidian');
+const { Plugin, PluginSettingTab, Setting, Modal, Notice } = require('obsidian');
 
 /*
  * Math callout sections
@@ -66,15 +66,53 @@ const COLOR_VAR = {
 };
 
 // [!type] | [!type]- | [!type] Title | [!type|metadata] Title
-const MARKER_RE = /^\[!\s*([A-Za-zА-Яа-яЁё0-9_-]+)(?:\|([^\]]*))?\]([+-]?)\s*([\s\S]*)$/;
+const MARKER_RE = /^\[!\s*([\p{L}\p{N}_-]+)(?:\|([^\]]*))?\]([+-]?)\s*([\s\S]*)$/u;
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const DEFAULT_COLOR = '#8b72e8';
+
+function normalizeTag(value) {
+  return value.trim().replace(/^\[!(.+)\]$/, '$1').toLowerCase();
+}
+
+function normalizeBlock({ name, tag, aliases = [], color }) {
+  return {
+    name: name.trim().replace(/\s+/g, ' '),
+    tag: normalizeTag(tag),
+    aliases: aliases.map(normalizeTag),
+    color: color.trim().toLowerCase(),
+  };
+}
+
+function validateBlock(block, others) {
+  if (!block.name) return 'Введите название блока.';
+  if (!HEX_COLOR.test(block.color)) return 'Введите цвет в формате #8b72e8.';
+  if (!block.tag) return 'Введите основной тег.';
+
+  const taken = new Set([...SUPPORTED, ...END_TYPES]);
+  for (const other of others) {
+    taken.add(other.tag);
+    for (const alias of other.aliases) taken.add(alias);
+  }
+  for (const tag of [block.tag, ...block.aliases]) {
+    if (!/^[\p{L}\p{N}_-]+$/u.test(tag)) {
+      return 'В тегах и алиасах допустимы только буквы, цифры, дефис и подчёркивание.';
+    }
+    if (taken.has(tag)) return `Тег [!${tag}] уже используется.`;
+    taken.add(tag);
+  }
+  return '';
+}
+
+function colorChannels(hex) {
+  return hex.slice(1).match(/../g).map((part) => parseInt(part, 16)).join(', ');
+}
 
 function codeFor(type) {
   if (!type) return '';
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
-function formatTitle(type, custom) {
-  const code = codeFor(type);
+function formatTitle(code, custom) {
   const title = (custom || '').replace(/\s+/g, ' ').trim();
   if (!title || title === code) return code;
   if (title.startsWith(code + ':')) return title;
@@ -82,9 +120,39 @@ function formatTitle(type, custom) {
 }
 
 module.exports = class MathCalloutSections extends Plugin {
-  onload() {
+  async onload() {
+    this.settings = { ...await this.loadData() };
+    const blocks = [];
+    if (Array.isArray(this.settings.customBlocks)) {
+      for (const raw of this.settings.customBlocks) {
+        if (typeof raw?.name !== 'string' || typeof raw.tag !== 'string' || typeof raw.color !== 'string') continue;
+        if (raw.aliases !== undefined &&
+            (!Array.isArray(raw.aliases) || !raw.aliases.every((a) => typeof a === 'string'))) continue;
+        const block = normalizeBlock(raw);
+        if (!validateBlock(block, blocks)) blocks.push(block);
+      }
+    }
+    this.setBlocks(blocks);
+    this.addSettingTab(new BlockSettingsTab(this.app, this));
+
     this._pending = new Set();
     this._raf = null;
+
+    // Загрузка картинки, отрисовка формул и переносы строк меняют размеры
+    // независимо. Запись ширины откладываем до следующего кадра.
+    this.figureTargets = new WeakSet();
+    this.figureResize = new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        const callout = target.closest('.callout');
+        if (!target.isConnected || !callout) {
+          this.figureResize.unobserve(target);
+          this.figureTargets.delete(target);
+        } else {
+          this.queue(callout);
+        }
+      }
+    });
+    this.register(() => this.figureResize.disconnect());
 
     // Table Extended с включённым handleNativeTable заново разбирает всю
     // секцию с таблицей и превращает callout в обычный <blockquote>.
@@ -95,7 +163,7 @@ module.exports = class MathCalloutSections extends Plugin {
       const callout = el.firstElementChild;
       if (el.childElementCount !== 1 || !callout.matches('.callout')) return;
       const type = (callout.dataset.callout || '').toLowerCase();
-      if (SUPPORTED.has(type) && callout.querySelector('table')) {
+      if (this.supports(type) && callout.querySelector('table')) {
         nativeCallouts.set(el, callout);
       }
     }, -1);
@@ -149,6 +217,20 @@ module.exports = class MathCalloutSections extends Plugin {
     });
   }
 
+  setBlocks(blocks) {
+    this.settings.customBlocks = blocks;
+    this.customByTag = new Map();
+    for (const block of blocks) {
+      for (const tag of [block.tag, ...block.aliases]) {
+        this.customByTag.set(tag, block);
+      }
+    }
+  }
+
+  supports(type) {
+    return SUPPORTED.has(type) || this.customByTag.has(type);
+  }
+
   queue(root) {
     if (!root || !root.querySelectorAll) return;
     this._pending.add(root);
@@ -184,18 +266,17 @@ module.exports = class MathCalloutSections extends Plugin {
 
   processCallout(callout) {
     const type = (callout.getAttribute('data-callout') || '').toLowerCase();
-    if (!SUPPORTED.has(type)) return;
+    if (!this.supports(type)) return;
+    this.styleCustomBlock(callout, type);
 
-    if (type === 'fig' || type === 'figure') {
-      this.inheritColorFromPrevious(callout);
-      this.applyFigureSettings(callout);
-      this.prepareFigureContent(callout);
-    } else {
-      this.normalizeTitle(callout, type);
-    }
+    const figure = type === 'fig' || type === 'figure';
+    if (!figure) this.normalizeTitle(callout, type);
+    // Сначала отделяем секции, чтобы их текст не попал в высоту пояснения.
+    if (callout.dataset.mcProcessed !== '1') this.splitSections(callout, type);
+    if (figure) this.prepareFigure(callout);
+  }
 
-    if (callout.dataset.mcProcessed === '1') return;
-
+  splitSections(callout, type) {
     const content = this.directChild(callout, '.callout-content');
     const titleEl = this.directChild(callout, '.callout-title');
     if (!content || !titleEl) return;
@@ -290,9 +371,7 @@ module.exports = class MathCalloutSections extends Plugin {
       const el = this.buildSection(callout, sec);
       previous.after(el);
       if (sec.type === 'fig' || sec.type === 'figure') {
-        this.inheritColorFromPrevious(el);
-        this.applyFigureSettings(el);
-        this.prepareFigureContent(el);
+        this.prepareFigure(el);
       }
       previous = el;
     }
@@ -300,6 +379,18 @@ module.exports = class MathCalloutSections extends Plugin {
     // QED только у последней proof-секции.
     if ((previous.getAttribute('data-callout') || '').toLowerCase() === 'proof') {
       previous.classList.add('mc-qed');
+    }
+  }
+
+  styleCustomBlock(callout, type) {
+    const block = this.customByTag.get(type);
+    if (block) {
+      callout.classList.add('mc-custom');
+      callout.style.setProperty('--callout-color', colorChannels(block.color));
+    } else if (callout.classList.contains('mc-custom')) {
+      // Клон оболочки пользовательского блока может стать обычной секцией.
+      callout.classList.remove('mc-custom');
+      callout.style.removeProperty('--callout-color');
     }
   }
 
@@ -319,10 +410,11 @@ module.exports = class MathCalloutSections extends Plugin {
         ? (prev.getAttribute('data-callout') || '').toLowerCase()
         : '';
 
+    const custom = this.customByTag.get(prevType);
     const token = COLOR_VAR[prevType];
 
-    if (token) {
-      callout.style.setProperty('--callout-color', `var(${token})`);
+    if (custom || token) {
+      callout.style.setProperty('--callout-color', custom ? colorChannels(custom.color) : `var(${token})`);
       callout.dataset.mcFigColor = '1';
     } else if (callout.dataset.mcFigColor === '1') {
       callout.style.removeProperty('--callout-color');
@@ -361,15 +453,48 @@ module.exports = class MathCalloutSections extends Plugin {
     return null;
   }
 
-  applyFigureSettings(callout) {
-    callout.style.removeProperty('--math-fig-width');
-
+  prepareFigure(callout) {
+    this.inheritColorFromPrevious(callout);
+    this.prepareFigureContent(callout);
     const meta = (callout.getAttribute('data-callout-metadata') || '').trim();
-    if (!meta) return;
-
-    const first = meta.split('|')[0].trim();
-    const size = this.parseFigureSize(first);
+    const size = meta ? this.parseFigureSize(meta.split('|')[0]) : this.autoFigureWidth(callout);
     if (size) callout.style.setProperty('--math-fig-width', size);
+    else callout.style.removeProperty('--math-fig-width');
+  }
+
+  autoFigureWidth(callout) {
+    const content = this.directChild(callout, '.callout-content');
+    const media = content?.firstElementChild;
+    if (!media || callout.dataset.mcFigure !== '1') return null;
+
+    const embed = media.matches('.internal-embed') ? media : media.querySelector('.internal-embed');
+    const image = media.matches('img') ? media : media.querySelector('img');
+    // Явная ширина в ![[файл.png|300]] имеет приоритет над подбором.
+    const width = embed?.getAttribute('width') || image?.getAttribute('width');
+    if (width && /^\d+$/.test(width)) return width + 'px';
+    if (!image || !media.nextElementSibling) return null;
+
+    // Одна ячейка с собственной высотой, не растянутой высотой рисунка.
+    let caption = media.nextElementSibling;
+    if (!caption.classList.contains('mc-fig-caption')) {
+      caption = content.ownerDocument.createElement('div');
+      caption.className = 'mc-fig-caption';
+      while (media.nextSibling) caption.appendChild(media.nextSibling);
+      content.appendChild(caption);
+    }
+
+    for (const target of [caption, image]) {
+      if (this.figureTargets.has(target)) continue;
+      this.figureTargets.add(target);
+      this.figureResize.observe(target);
+    }
+
+    if (!image.naturalWidth || !image.naturalHeight) return null;
+    const height = caption.getBoundingClientRect().height;
+    if (!height) return null;
+    const desired = Math.max(1, Math.round(height * image.naturalWidth / image.naturalHeight));
+    // Половину доступной ширины после вычета зазора оставляем тексту.
+    return `min(${desired}px, (100% - var(--math-fig-gap)) / 2)`;
   }
 
   parseFigureSize(raw) {
@@ -503,9 +628,18 @@ module.exports = class MathCalloutSections extends Plugin {
     const inner = titleEl.querySelector('.callout-title-inner');
     if (!inner) return;
 
-    const code = codeFor(type);
+    const custom = this.customByTag.get(type);
+    const code = custom?.name || codeFor(type);
     const text = (inner.textContent || '').replace(/\s+/g, ' ').trim();
 
+    // При отсутствии подписи Obsidian сам подставляет тег, заменяя дефисы пробелами.
+    if (custom && !inner.childElementCount) {
+      const defaultTitle = codeFor(type.replace(/-/g, ' ')).replace(/\s+/g, ' ').trim();
+      if (!text || text === defaultTitle) {
+        if (text !== code) inner.textContent = code;
+        return;
+      }
+    }
     if (!text || text === code || text.startsWith(code + ':')) return;
 
     // Сохраняем возможную разметку в заголовке: не перезаписываем
@@ -517,6 +651,7 @@ module.exports = class MathCalloutSections extends Plugin {
     const el = source.cloneNode(false);
 
     el.dataset.callout = sec.type;
+    this.styleCustomBlock(el, sec.type);
     el.dataset.mcProcessed = '1';
     el.classList.add('mc-section');
     el.classList.remove('is-collapsed', 'is-collapsible');
@@ -540,7 +675,7 @@ module.exports = class MathCalloutSections extends Plugin {
 
       const inner = document.createElement('div');
       inner.className = 'callout-title-inner';
-      inner.textContent = formatTitle(sec.type, sec.title);
+      inner.textContent = formatTitle(this.customByTag.get(sec.type)?.name || codeFor(sec.type), sec.title);
 
       title.append(inner);
       el.append(title, content);
@@ -645,7 +780,7 @@ module.exports = class MathCalloutSections extends Plugin {
     if (!m) return null;
 
     const type = m[1].toLowerCase();
-    if (!SUPPORTED.has(type) && !END_TYPES.has(type)) return null;
+    if (!this.supports(type) && !END_TYPES.has(type)) return null;
 
     return { type, metadata: (m[2] || '').trim(), title: (m[4] || '').trim() };
   }
@@ -699,5 +834,151 @@ module.exports = class MathCalloutSections extends Plugin {
     while (el.firstChild) el.removeChild(el.firstChild);
   }
 };
+
+class BlockSettingsTab extends PluginSettingTab {
+  display() {
+    const root = this.containerEl;
+    root.empty();
+    new Setting(root)
+      .setName('Свои блоки')
+      .setDesc('Основной тег и его алиасы показывают один и тот же блок.')
+      .addButton((button) => button.setButtonText('Добавить блок').setCta()
+        .onClick(() => new BlockEditor(this).open()));
+
+    for (const block of this.plugin.settings.customBlocks) {
+      const tags = [block.tag, ...block.aliases].map((tag) => `[!${tag}]`);
+      const row = new Setting(root)
+        .setName(block.name)
+        .setDesc(tags.join('  '))
+        .addExtraButton((button) => button.setIcon('pencil').setTooltip('Изменить')
+          .onClick(() => new BlockEditor(this, block).open()))
+        .addExtraButton((button) => button.setIcon('trash-2').setTooltip('Удалить')
+          .onClick(() => this.confirmDelete(block)));
+      row.nameEl.createSpan({ cls: 'mc-color-swatch', prepend: true }).style.backgroundColor = block.color;
+    }
+  }
+
+  confirmDelete(block) {
+    const modal = new Modal(this.app);
+    modal.titleEl.textContent = `Удалить блок «${block.name}»?`;
+    modal.contentEl.createEl('p', {
+      text: 'Теги останутся в заметках. Плагин перестанет применять к ним название и цвет блока.',
+    });
+    new Setting(modal.contentEl)
+      .addButton((button) => button.setButtonText('Отмена').onClick(() => modal.close()))
+      .addButton((button) => button.setButtonText('Удалить').setWarning()
+        .onClick(() => this.save(modal, button, block, null)));
+    modal.open();
+  }
+
+  async save(modal, button, previous, next) {
+    const { plugin } = this;
+    const blocks = [...plugin.settings.customBlocks];
+    const index = previous ? blocks.indexOf(previous) : blocks.length;
+    if (index < 0) return;
+    if (next) blocks[index] = next;
+    else blocks.splice(index, 1);
+
+    button.setDisabled(true);
+    try {
+      await plugin.saveData({ ...plugin.settings, customBlocks: blocks });
+    } catch (error) {
+      console.error('[math-callout-sections]', error);
+      new Notice('Не удалось сохранить настройки блока.');
+      button.setDisabled(false);
+      return;
+    }
+    plugin.setBlocks(blocks);
+    modal.close();
+    this.display();
+    // Заново отрисовать открытые заметки, включая уже разделённые секции.
+    this.app.workspace.trigger('post-processor-change');
+  }
+}
+
+class BlockEditor extends Modal {
+  constructor(tab, block) {
+    super(tab.app);
+    this.tab = tab;
+    this.block = block;
+  }
+
+  onOpen() {
+    const { block, tab } = this;
+    this.titleEl.textContent = block ? 'Изменить блок' : 'Новый блок';
+    const form = this.contentEl.createEl('form', { cls: 'mc-block-form' });
+    const preview = form.createDiv({ cls: 'callout mc-custom mc-block-preview' });
+    const heading = preview.createDiv({ cls: 'callout-title' });
+    const example = preview.createEl('code');
+
+    const field = (label, placeholder, initial, description) => {
+      const setting = new Setting(form).setName(label);
+      if (description) setting.setDesc(description);
+      let input;
+      setting.addText((text) => {
+        input = text.inputEl;
+        input.setAttribute('aria-label', label);
+        text.setPlaceholder(placeholder).setValue(initial || '');
+      });
+      return input;
+    };
+    const name = field('Название', 'Аксиома', block?.name);
+    const tag = field('Тег', 'ax', block?.tag, 'Например, ax или [!ax]. Регистр не важен.');
+    const aliases = field('Алиасы', 'axiom, акс', block?.aliases.join(', '), 'Необязательно. Разделяйте запятыми или пробелами.');
+
+    let picker, hex;
+    new Setting(form).setName('Цвет')
+      .addColorPicker((color) => {
+        picker = color.colorPickerEl;
+        picker.setAttribute('aria-label', 'Цвет');
+        color.setValue(block?.color || DEFAULT_COLOR);
+      })
+      .addText((text) => {
+        hex = text.inputEl;
+        hex.classList.add('mc-hex');
+        hex.setAttribute('aria-label', 'Цвет в формате HEX');
+        text.setValue(picker.value);
+      });
+
+    const error = form.createDiv({ cls: 'mc-block-error', attr: { role: 'alert' } });
+    let save;
+    new Setting(form)
+      .addButton((button) => {
+        button.buttonEl.type = 'button';
+        button.setButtonText('Отмена').onClick(() => this.close());
+      })
+      .addButton((button) => {
+        save = button.setButtonText(block ? 'Сохранить' : 'Создать блок').setCta();
+        button.buttonEl.type = 'submit';
+      });
+
+    const updatePreview = () => {
+      heading.textContent = name.value.trim() || 'Аксиома';
+      example.textContent = `> [!${normalizeTag(tag.value) || 'ax'}]`;
+      preview.style.setProperty('--callout-color', colorChannels(picker.value));
+      error.textContent = '';
+    };
+    form.addEventListener('input', (event) => {
+      if (event.target === picker) hex.value = picker.value;
+      if (event.target === hex && HEX_COLOR.test(hex.value.trim())) picker.value = hex.value.trim();
+      updatePreview();
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (save.buttonEl.disabled) return;
+      const next = normalizeBlock({
+        name: name.value,
+        tag: tag.value,
+        aliases: aliases.value.split(/[,;\s]+/).filter(Boolean),
+        color: hex.value,
+      });
+      const others = tab.plugin.settings.customBlocks.filter((item) => item !== block);
+      error.textContent = validateBlock(next, others);
+      if (!error.textContent) tab.save(this, save, block, next);
+    });
+    updatePreview();
+    name.focus();
+  }
+}
 
 /* nosourcemap */
