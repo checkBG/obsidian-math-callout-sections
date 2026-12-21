@@ -66,7 +66,7 @@ const COLOR_VAR = {
 };
 
 // [!type] | [!type]- | [!type] Title | [!type|metadata] Title
-const MARKER_RE = /^\[!\s*([\p{L}\p{N}_-]+)(?:\|([^\]]*))?\]([+-]?)\s*([\s\S]*)$/u;
+const MARKER_RE = /^\s*\[!\s*([\p{L}\p{N}_-]+)(?:\|([^\]]*))?\][+-]?\s*/u;
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const DEFAULT_COLOR = '#8b72e8';
 
@@ -110,13 +110,6 @@ function colorChannels(hex) {
 function codeFor(type) {
   if (!type) return '';
   return type.charAt(0).toUpperCase() + type.slice(1);
-}
-
-function formatTitle(code, custom) {
-  const title = (custom || '').replace(/\s+/g, ' ').trim();
-  if (!title || title === code) return code;
-  if (title.startsWith(code + ':')) return title;
-  return code + ': ' + title;
 }
 
 module.exports = class MathCalloutSections extends Plugin {
@@ -289,7 +282,6 @@ module.exports = class MathCalloutSections extends Plugin {
     const units = this.collectUnits(content);
     if (!units.length) return;
 
-    const titleInner = titleEl.querySelector('.callout-title-inner');
     const sections = [];
     const outerType = type;
     // Стек активных не-fig секций. fig — временный блок поверх
@@ -298,7 +290,6 @@ module.exports = class MathCalloutSections extends Plugin {
     const stack = type === 'fig' || type === 'figure' ? [] : [type];
     let current = {
       type,
-      title: (titleInner ? titleInner.textContent : '') || '',
       metadata: '',
       units: [],
     };
@@ -321,7 +312,6 @@ module.exports = class MathCalloutSections extends Plugin {
           const resumeType = stack[stack.length - 1] || outerType;
           current = {
             type: resumeType,
-            title: '',
             metadata: '',
             continuation: true,
             units: [],
@@ -330,9 +320,10 @@ module.exports = class MathCalloutSections extends Plugin {
           if (marker.type !== 'fig' && marker.type !== 'figure') {
             stack.push(marker.type);
           }
+          this.stripMarker(unit, marker.prefixLength);
           current = {
             type: marker.type,
-            title: marker.title || '',
+            titleNodes: Array.from(unit.childNodes),
             metadata: marker.metadata || '',
             units: [],
           };
@@ -633,14 +624,14 @@ module.exports = class MathCalloutSections extends Plugin {
     const text = (inner.textContent || '').replace(/\s+/g, ' ').trim();
 
     // При отсутствии подписи Obsidian сам подставляет тег, заменяя дефисы пробелами.
-    if (custom && !inner.childElementCount) {
+    if (!inner.childElementCount) {
       const defaultTitle = codeFor(type.replace(/-/g, ' ')).replace(/\s+/g, ' ').trim();
-      if (!text || text === defaultTitle) {
+      if (!text || (custom && text === defaultTitle)) {
         if (text !== code) inner.textContent = code;
         return;
       }
     }
-    if (!text || text === code || text.startsWith(code + ':')) return;
+    if (text === code || text.startsWith(code + ':')) return;
 
     // Сохраняем возможную разметку в заголовке: не перезаписываем
     // содержимое, а просто добавляем "Th: " в начало.
@@ -675,10 +666,13 @@ module.exports = class MathCalloutSections extends Plugin {
 
       const inner = document.createElement('div');
       inner.className = 'callout-title-inner';
-      inner.textContent = formatTitle(this.customByTag.get(sec.type)?.name || codeFor(sec.type), sec.title);
+      // Переносим исходные узлы: MathJax мог уже обработать .math или ещё
+      // только запланировать отрисовку именно в этих элементах.
+      inner.append(...sec.titleNodes);
 
       title.append(inner);
       el.append(title, content);
+      this.normalizeTitle(el, sec.type);
     }
 
     return el;
@@ -775,14 +769,30 @@ module.exports = class MathCalloutSections extends Plugin {
   }
 
   parseMarkerText(text) {
-    const normalized = (text || '').replace(/\u00a0/g, ' ').trim();
-    const m = normalized.match(MARKER_RE);
+    const m = (text || '').match(MARKER_RE);
     if (!m) return null;
 
     const type = m[1].toLowerCase();
     if (!this.supports(type) && !END_TYPES.has(type)) return null;
 
-    return { type, metadata: (m[2] || '').trim(), title: (m[4] || '').trim() };
+    return { type, metadata: (m[2] || '').trim(), prefixLength: m[0].length };
+  }
+
+  // Маркер может занимать несколько текстовых узлов. Удаляем только
+  // префикс, сохраняя формулы, ссылки и выделение в оставшейся части.
+  stripMarker(unit, length) {
+    while (length > 0 && unit.firstChild) {
+      const node = unit.firstChild;
+      const size = node.textContent.length;
+      if (size <= length) {
+        node.remove();
+        length -= size;
+      } else {
+        if (node.nodeType === Node.TEXT_NODE) node.deleteData(0, length);
+        else this.stripMarker(node, length);
+        break;
+      }
+    }
   }
 
   textHasMarker(text) {
